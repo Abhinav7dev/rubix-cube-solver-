@@ -1,304 +1,344 @@
-
-
 #include <bits/stdc++.h>
-//#include "Model/RubiksCube3dArray.cpp"
-//#include "Model/RubiksCube1dArray.cpp"
-//#include "Model/RubiksCubeBitboard.cpp"
 #include "Solver/DFSSolver.h"
 #include "Solver/BFSSolver.h"
 #include "Solver/IDDFSSolver.h"
 #include "Solver/IDAstarSolver.h"
-//#include "PatternDatabases/CornerPatternDatabase.h"
 #include "PatternDatabases/CornerDBMaker.h"
+
+#ifdef USE_OPENCV
 #include "Scanner/CubeScanner.h"
+#endif
 
 using namespace std;
 
-int main() {
-//    RubiksCube3dArray object3DArray;
-//    RubiksCube1dArray object1dArray;
-//    RubiksCubeBitboard objectBitboard;
-//
-//    object3DArray.print();
-//
-//    if (object3DArray.isSolved()) cout << "SOLVED\n\n";
-//    else cout << "NOT SOLVED\n\n";
-//
-//    if (object1dArray.isSolved()) cout << "SOLVED\n\n";
-//    else cout << "NOT SOLVED\n\n";
-//
-//    if (objectBitboard.isSolved()) cout << "SOLVED\n\n";
-//    else cout << "NOT SOLVED\n\n";
-//
-//    objectBitboard.u();
-//    object3DArray.u();
-//    object1dArray.u();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    objectBitboard.l();
-//    object3DArray.l();
-//    object1dArray.l();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    objectBitboard.f();
-//    object3DArray.f();
-//    object1dArray.f();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    objectBitboard.r();
-//    object3DArray.r();
-//    object1dArray.r();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    objectBitboard.b();
-//    object3DArray.b();
-//    object1dArray.b();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    objectBitboard.d();
-//    object3DArray.d();
-//    object1dArray.d();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    if (object3DArray.isSolved()) cout << "SOLVED\n\n";
-//    else cout << "NOT SOLVED\n\n";
-//
-//    if (object1dArray.isSolved()) cout << "SOLVED\n\n";
-//    else cout << "NOT SOLVED\n\n";
-//
-//    if (objectBitboard.isSolved()) cout << "SOLVED\n\n";
-//    else cout << "NOT SOLVED\n\n";
-//
-//    objectBitboard.dPrime();
-//    object3DArray.dPrime();
-//    object1dArray.dPrime();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    objectBitboard.bPrime();
-//    object3DArray.bPrime();
-//    object1dArray.bPrime();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    objectBitboard.rPrime();
-//    object3DArray.rPrime();
-//    object1dArray.rPrime();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    objectBitboard.fPrime();
-//    object3DArray.fPrime();
-//    object1dArray.fPrime();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    objectBitboard.lPrime();
-//    object3DArray.lPrime();
-//    object1dArray.lPrime();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    objectBitboard.uPrime();
-//    object3DArray.uPrime();
-//    object1dArray.uPrime();
-//    objectBitboard.print();
-//    object3DArray.print();
-//    object1dArray.print();
-//
-//    if (object3DArray.isSolved()) cout << "SOLVED\n\n";
-//    else cout << "NOT SOLVED\n\n";
-//
-//    if (object1dArray.isSolved()) cout << "SOLVED\n\n";
-//    else cout << "NOT SOLVED\n\n";
-//
-//    if (objectBitboard.isSolved()) cout << "SOLVED\n\n";
-//    else cout << "NOT SOLVED\n\n";
+namespace {
 
-    // Create two Cubes ------------------------------------------------------------------------------------------
+bool fileExists(const string &path) {
+    ifstream f(path, ios::binary);
+    return f.is_open();
+}
 
-//    RubiksCube3dArray cube1;
-//    RubiksCube3dArray cube2;
+bool canWriteFile(const string &path) {
+    ofstream f(path, ios::binary | ios::app);
+    return f.is_open();
+}
 
-//    RubiksCube1dArray cube1;
-//    RubiksCube1dArray cube2;
+string resolveDatabasePath() {
+    const vector<string> candidates = {
+        "Databases/cornerDepth5V1.txt",
+        "../Databases/cornerDepth5V1.txt",
+        "C:\\Users\\MyNewAccount\\Desktop\\Rubic-cube\\Databases\\cornerDepth5V1.txt"
+    };
 
-//    RubiksCubeBitboard cube1;
-//    RubiksCubeBitboard cube2;
+    for (const auto &path : candidates) {
+        if (fileExists(path)) return path;
+    }
 
+    for (const auto &path : candidates) {
+        if (canWriteFile(path)) {
+            remove(path.c_str());
+            return path;
+        }
+    }
 
-//  Equality and assignment of cubes --------------------------------------------------------------------------
+    return candidates.back();
+}
 
-//    if(cube1 == cube2) cout << "Is equal\n";
-//    else cout << "Not Equal\n";
-//
-//    cube1.randomShuffleCube(1);
-//
-//    if(cube1 == cube2) cout << "Is equal\n";
-//    else cout << "Not Equal\n";
-//
-//    cube2 = cube1;
-//
-//    if(cube1 == cube2) cout << "Is equal\n";
-//    else cout << "Not Equal\n";
+void ensureCornerDatabase(const string &fileName, bool forceRegenerate = false, bool quiet = false) {
+    if (!forceRegenerate && fileExists(fileName)) {
+        return;
+    }
 
+    if (!quiet) {
+        cout << "Generating depth-5 corner pattern database at: " << fileName << "\n";
+    }
+    // Depth 5 BFS leaves unreached states at >= 6 moves, so 0x66 (6) keeps the heuristic admissible.
+    CornerDBMaker dbMaker(fileName, 0x66);
+    dbMaker.bfsAndStore(5);
+    if (!quiet) {
+        cout << "Database saved.\n\n";
+    }
+}
 
-//  Unordered_map of Cubes  ------------------------------------------------------------------------------------
+bool parseMoveToken(const string &token, RubiksCube::MOVE &outMove) {
+    static const unordered_map<string, RubiksCube::MOVE> moveMap = {
+        {"L",  RubiksCube::MOVE::L},      {"L'", RubiksCube::MOVE::LPRIME}, {"L2", RubiksCube::MOVE::L2},
+        {"R",  RubiksCube::MOVE::R},      {"R'", RubiksCube::MOVE::RPRIME}, {"R2", RubiksCube::MOVE::R2},
+        {"U",  RubiksCube::MOVE::U},      {"U'", RubiksCube::MOVE::UPRIME}, {"U2", RubiksCube::MOVE::U2},
+        {"D",  RubiksCube::MOVE::D},      {"D'", RubiksCube::MOVE::DPRIME}, {"D2", RubiksCube::MOVE::D2},
+        {"F",  RubiksCube::MOVE::F},      {"F'", RubiksCube::MOVE::FPRIME}, {"F2", RubiksCube::MOVE::F2},
+        {"B",  RubiksCube::MOVE::B},      {"B'", RubiksCube::MOVE::BPRIME}, {"B2", RubiksCube::MOVE::B2}
+    };
 
+    auto it = moveMap.find(token);
+    if (it == moveMap.end()) return false;
+    outMove = it->second;
+    return true;
+}
 
-//    unordered_map<RubiksCube3dArray, bool, Hash3d> mp1;
+bool parseColorChar(char ch, RubiksCube::COLOR &outColor) {
+    switch (toupper(static_cast<unsigned char>(ch))) {
+        case 'W': outColor = RubiksCube::COLOR::WHITE;  return true;
+        case 'G': outColor = RubiksCube::COLOR::GREEN;  return true;
+        case 'R': outColor = RubiksCube::COLOR::RED;    return true;
+        case 'B': outColor = RubiksCube::COLOR::BLUE;   return true;
+        case 'O': outColor = RubiksCube::COLOR::ORANGE; return true;
+        case 'Y': outColor = RubiksCube::COLOR::YELLOW; return true;
+        default: return false;
+    }
+}
 
-//    unordered_map<RubiksCube1dArray, bool, Hash1d> mp1;
+string serializeCubeState(const RubiksCube &cube) {
+    string state;
+    state.reserve(54);
+    for (int f = 0; f < 6; ++f) {
+        for (int r = 0; r < 3; ++r) {
+            for (int c = 0; c < 3; ++c) {
+                state.push_back(RubiksCube::getColorLetter(
+                    cube.getColor(static_cast<RubiksCube::FACE>(f), r, c)
+                ));
+            }
+        }
+    }
+    return state;
+}
 
-//    unordered_map<RubiksCubeBitboard, bool, HashBitboard> mp1;
-//
-//    mp1[cube1] = true;
-//    cube2.randomShuffleCube(8);
-//    if (mp1[cube1]) cout << "Cube1 is present\n";
-//    else cout << "Cube1 is not present\n";
-//
-//    if (mp1[cube2]) cout << "Cube2 is present\n";
-//    else cout << "Cube2 is not present\n";
-//
+string escapeJson(const string &s) {
+    string out;
+    out.reserve(s.size());
+    for (char ch : s) {
+        if (ch == '\\' || ch == '"') out.push_back('\\');
+        out.push_back(ch);
+    }
+    return out;
+}
 
-// DFS Solver Testing __________________________________________________________________________________________
-//    RubiksCube3dArray cube;
-//    cube.print();
-//
-//    vector<RubiksCube::MOVE> shuffle_moves = cube.randomShuffleCube(6);
-//    for (auto move: shuffle_moves) cout << cube.getMove(move) << " ";
-//    cout << "\n";
-//    cube.print();
-//
-//    DFSSolver<RubiksCube3dArray, Hash3d> dfsSolver(cube, 8);
-//    vector<RubiksCube::MOVE> solve_moves = dfsSolver.solve();
-//
-//    for (auto move: solve_moves) cout << cube.getMove(move) << " ";
-//    cout << "\n";
-//    dfsSolver.rubiksCube.print();
+void printJsonSolveResult(const string &state, const vector<RubiksCube::MOVE> &solution, long long timeMs) {
+    cout << "{\"ok\":true,\"state\":\"" << state << "\",\"solution\":[";
+    for (size_t i = 0; i < solution.size(); ++i) {
+        if (i > 0) cout << ",";
+        cout << "\"" << RubiksCube::getMove(solution[i]) << "\"";
+    }
+    cout << "],\"moveCount\":" << solution.size() << ",\"timeMs\":" << timeMs << "}\n";
+}
 
+void printJsonError(const string &msg) {
+    cout << "{\"ok\":false,\"error\":\"" << escapeJson(msg) << "\"}\n";
+}
 
-//BFS Solver -----------------------------------------------------------------------------------------------------
-//    RubiksCubeBitboard cube;
-//    cube.print();
-//
-//    vector<RubiksCube::MOVE> shuffle_moves = cube.randomShuffleCube(6);
-//    for(auto move: shuffle_moves) cout << cube.getMove(move) << " ";
-//    cout << "\n";
-//    cube.print();
-//
-//    BFSSolver<RubiksCubeBitboard, HashBitboard> bfsSolver(cube);
-//    vector<RubiksCube::MOVE> solve_moves = bfsSolver.solve();
-//
-//    for(auto move: solve_moves) cout << cube.getMove(move) << " ";
-//    cout << "\n";
-//    bfsSolver.rubiksCube.print();
+void solveWithIDAstar(RubiksCubeBitboard cube, const string &dbPath) {
+    ensureCornerDatabase(dbPath);
+    IDAstarSolver<RubiksCubeBitboard, HashBitboard> solver(cube, dbPath);
+    vector<RubiksCube::MOVE> solveMoves = solver.solve();
 
-// IDDFS Solver ----------------------------------------------------------------------------------------------------
-//    RubiksCubeBitboard cube;
-//    cube.print();
-//
-//    vector<RubiksCube::MOVE> shuffle_moves = cube.randomShuffleCube(7);
-//    for (auto move: shuffle_moves) cout << cube.getMove(move) << " ";
-//    cout << "\n";
-//    cube.print();
-//
-//    IDDFSSolver<RubiksCubeBitboard, HashBitboard> iddfsSolver(cube, 7);
-//    vector<RubiksCube::MOVE> solve_moves = iddfsSolver.solve();
-//
-//    for (auto move: solve_moves) cout << cube.getMove(move) << " ";
-//    cout << "\n";
-//    iddfsSolver.rubiksCube.print();
+    cout << "Solution (" << solveMoves.size() << " moves): ";
+    for (auto move : solveMoves) {
+        cout << cube.getMove(move) << " ";
+    }
+    cout << "\n\n";
+    solver.rubiksCube.print();
+}
 
-// IDA* SOLVER ---------------------------------------------------------------------------------------------------
-//    RubiksCubeBitboard cube;
-//    cube.print();
-//
-//    vector<RubiksCube::MOVE> shuffle_moves = cube.randomShuffleCube(5);
-//    for (auto move: shuffle_moves) cout << cube.getMove(move) << " ";
-//    cout << "\n";
-//    cube.print();
-//
-//    IDAstarSolver<RubiksCubeBitboard, HashBitboard> idAstarSolver(cube);
-//    vector<RubiksCube::MOVE> solve_moves = idAstarSolver.solve();
-//    for (auto move: solve_moves) cout << cube.getMove(move) << " ";
-//    cout << "\n";
-//    idAstarSolver.rubiksCube.print();
-
-// CornerPatternDatabase Testing ---------------------------------------------------------------------------------
-
-//    CornerPatternDatabase cornerDB;
-//    RubiksCubeBitboard cube;
-//    cube.print();
-//
-//    cout << (int)cornerDB.getNumMoves(cube) << "\n";
-//
-//    cornerDB.setNumMoves(cube, 5);
-//
-//    cout << (int)cornerDB.getNumMoves(cube) << "\n";
-//
-//    cube.randomShuffleCube(1);
-//    cube.print();
-//    cout << (int)cornerDB.getNumMoves(cube) << "\n";
-//
-//    cornerDB.setNumMoves(cube, 6);
-//
-//    cout << (int)cornerDB.getNumMoves(cube) << "\n";
-
-
-// CornerDBMaker Testing --------------------------------------------------------------------------
-
-//    string fileName = "C:\\Users\\user\\CLionProjects\\rubiks-cube-solver\\Databases\\cornerDepth5V1.txt";
-//
-//    Code to create Corner Database
-//    CornerDBMaker dbMaker(fileName, 0x99);
-//    dbMaker.bfsAndStore();
-//
-//    RubiksCubeBitboard cube;
-//    auto shuffleMoves = cube.randomShuffleCube(13);
-//    cube.print();
-//    for (auto move: shuffleMoves) cout << cube.getMove(move) << " ";
-//    cout << "\n";
-//
-//    IDAstarSolver<RubiksCubeBitboard, HashBitboard> idaStarSolver(cube, fileName);
-//    auto moves = idaStarSolver.solve();
-//
-//    idaStarSolver.rubiksCube.print();
-//    for (auto move: moves) cout << cube.getMove(move) << " ";
-//    cout << "\n";
-
-// CubeScanner Testing ----------------------------------------------------------------------------------
-
-    string fileName = ;
-
-    CubeScanner scanner(0);
+void runRandomScrambleDemo(const string &dbPath, unsigned int depth) {
     RubiksCubeBitboard cube;
-    scanner.scan(cube);
+    vector<RubiksCube::MOVE> shuffleMoves = cube.randomShuffleCube(depth);
+
+    cout << "Scramble (" << depth << " moves): ";
+    for (auto move : shuffleMoves) {
+        cout << cube.getMove(move) << " ";
+    }
+    cout << "\n\n";
     cube.print();
 
-    IDAstarSolver<RubiksCubeBitboard, HashBitboard> idAstarSolver(cube, fileName);
-    auto solve_moves = idAstarSolver.solve();
+    solveWithIDAstar(cube, dbPath);
+}
 
-    for (auto move: solve_moves) cout << cube.getMove(move) << " ";
-    cout << "\n";
-    idAstarSolver.rubiksCube.print();
+void runCustomScramble(const string &dbPath) {
+    cout << "Enter scramble moves separated by spaces (e.g. R U R' U' F2): ";
+    string line;
+    getline(cin >> ws, line);
+
+    istringstream iss(line);
+    string token;
+    RubiksCubeBitboard cube;
+    vector<RubiksCube::MOVE> applied;
+
+    while (iss >> token) {
+        RubiksCube::MOVE m;
+        if (!parseMoveToken(token, m)) {
+            cout << "Invalid move token: " << token << "\n";
+            return;
+        }
+        cube.move(m);
+        applied.push_back(m);
+    }
+
+    if (applied.empty()) {
+        cout << "No moves entered.\n";
+        return;
+    }
+
+    cout << "\nScrambled cube:\n";
+    cube.print();
+
+    solveWithIDAstar(cube, dbPath);
+}
+
+int runSolveMovesJson(const string &movesLine, const string &dbPath) {
+    RubiksCubeBitboard cube;
+    istringstream iss(movesLine);
+    string token;
+    while (iss >> token) {
+        RubiksCube::MOVE m;
+        if (!parseMoveToken(token, m)) {
+            printJsonError("Invalid move token: " + token);
+            return 1;
+        }
+        cube.move(m);
+    }
+
+    string state = serializeCubeState(cube);
+    ensureCornerDatabase(dbPath, false, true);
+    auto t0 = chrono::steady_clock::now();
+    IDAstarSolver<RubiksCubeBitboard, HashBitboard> solver(cube, dbPath);
+    vector<RubiksCube::MOVE> solveMoves = solver.solve();
+    auto elapsed = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now() - t0).count();
+
+    printJsonSolveResult(state, solveMoves, elapsed);
+    return 0;
+}
+
+int runSolveColorsJson(const string &colors, const string &dbPath) {
+    if (colors.size() != 54) {
+        printJsonError("Expected 54 color characters (U, L, F, R, B, D faces), got " + to_string(colors.size()));
+        return 1;
+    }
+
+    const char expectedCenters[6] = {'W', 'G', 'R', 'B', 'O', 'Y'};
+    unordered_map<char, int> counts;
+    RubiksCubeBitboard cube;
+
+    for (int f = 0; f < 6; ++f) {
+        for (int r = 0; r < 3; ++r) {
+            for (int c = 0; c < 3; ++c) {
+                char ch = static_cast<char>(toupper(static_cast<unsigned char>(colors[f * 9 + r * 3 + c])));
+                RubiksCube::COLOR clr;
+                if (!parseColorChar(ch, clr)) {
+                    printJsonError(string("Invalid color character: ") + ch);
+                    return 1;
+                }
+                if (r == 1 && c == 1 && ch != expectedCenters[f]) {
+                    printJsonError("Center stickers must follow standard orientation: U=W, L=G, F=R, R=B, B=O, D=Y");
+                    return 1;
+                }
+                counts[ch]++;
+                cube.setColor(static_cast<RubiksCube::FACE>(f), r, c, clr);
+            }
+        }
+    }
+
+    for (char expected : expectedCenters) {
+        if (counts[expected] != 9) {
+            printJsonError(string("Each color must appear exactly 9 times (color ") + expected + " appeared " + to_string(counts[expected]) + " times)");
+            return 1;
+        }
+    }
+
+    ensureCornerDatabase(dbPath, false, true);
+    auto t0 = chrono::steady_clock::now();
+    IDAstarSolver<RubiksCubeBitboard, HashBitboard> solver(cube, dbPath);
+    vector<RubiksCube::MOVE> solveMoves = solver.solve();
+    auto elapsed = chrono::duration_cast<chrono::milliseconds>(chrono::steady_clock::now() - t0).count();
+
+    printJsonSolveResult(serializeCubeState(cube), solveMoves, elapsed);
+    return 0;
+}
+
+} // namespace
+
+int main(int argc, char *argv[]) {
+    bool jsonMode = (argc > 1 && (string(argv[1]) == "--solve-moves" || string(argv[1]) == "--solve-colors"));
+
+    try {
+        string dbPath = resolveDatabasePath();
+
+        if (argc > 1 && string(argv[1]) == "--solve-moves") {
+            string movesArg = (argc > 2) ? argv[2] : "";
+            return runSolveMovesJson(movesArg, dbPath);
+        }
+
+        if (argc > 1 && string(argv[1]) == "--solve-colors") {
+            string colorsArg = (argc > 2) ? argv[2] : "";
+            return runSolveColorsJson(colorsArg, dbPath);
+        }
+
+        if (argc > 1 && string(argv[1]) == "--demo") {
+            unsigned int depth = 8;
+            if (argc > 2) {
+                int parsed = stoi(argv[2]);
+                if (parsed > 0) depth = static_cast<unsigned int>(parsed);
+            }
+            runRandomScrambleDemo(dbPath, depth);
+            return 0;
+        }
+
+        cout << "=== Rubik's Cube Solver ===\n";
+        cout << "Database path: " << dbPath << "\n\n";
+        cout << "1. Solve a random scramble (IDA*)\n";
+        cout << "2. Enter custom scramble moves (IDA*)\n";
+        cout << "3. Regenerate corner pattern database\n";
+#ifdef USE_OPENCV
+        cout << "4. Scan cube from webcam (OpenCV)\n";
+#endif
+        cout << "Choose an option [1]: ";
+
+        string choiceLine;
+        getline(cin, choiceLine);
+        int choice = 1;
+        if (!choiceLine.empty()) {
+            choice = stoi(choiceLine);
+        }
+
+        if (choice == 1) {
+            cout << "Enter scramble length [8]: ";
+            string depthLine;
+            getline(cin, depthLine);
+            unsigned int depth = depthLine.empty() ? 8U : static_cast<unsigned int>(stoi(depthLine));
+            runRandomScrambleDemo(dbPath, depth);
+        } else if (choice == 2) {
+            runCustomScramble(dbPath);
+        } else if (choice == 3) {
+            ensureCornerDatabase(dbPath, true);
+        }
+#ifdef USE_OPENCV
+        else if (choice == 4) {
+            ensureCornerDatabase(dbPath);
+            CubeScanner scanner(0);
+            RubiksCubeBitboard cube;
+            scanner.scan(cube);
+            cube.print();
+            solveWithIDAstar(cube, dbPath);
+        }
+#endif
+        else {
+            cout << "Invalid choice.\n";
+            return 1;
+        }
+    } catch (const exception &ex) {
+        if (jsonMode) {
+            printJsonError(ex.what());
+        } else {
+            cerr << "Error: " << ex.what() << "\n";
+        }
+        return 1;
+    } catch (const char *msg) {
+        if (jsonMode) {
+            printJsonError(msg);
+        } else {
+            cerr << "Error: " << msg << "\n";
+        }
+        return 1;
+    }
 
     return 0;
 }

@@ -82,13 +82,19 @@ public:
 
     IDAstarSolver(T _rubiksCube, string fileName) {
         rubiksCube = _rubiksCube;
-        cornerDB.fromFile(fileName);
+        if (!cornerDB.fromFile(fileName)) {
+            throw runtime_error("Failed to open corner pattern database: " + fileName);
+        }
     }
 
     vector<RubiksCube::MOVE> solve() {
+        if (rubiksCube.isSolved()) return {};
         int bound = 1;
         auto p = IDAstar(bound);
         while (p.second != bound) {
+            if (p.second >= 100 || bound > 20) {
+                throw runtime_error("Cube state is unsolvable or exceeds max search depth (20)");
+            }
             resetStructure();
             bound = p.second;
             p = IDAstar(bound);

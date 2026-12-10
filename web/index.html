@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Rubik's Cube Solver — IDA* &amp; Pattern Database</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <div class="brand">
+                <div class="brand-cube" aria-hidden="true"></div>
+                <div>
+                    <h1>Rubik's Cube Solver</h1>
+                    <p class="subtitle">C++ Bitboard Model &middot; IDA* Search &middot; Corner Pattern Database</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <span id="backendStatus" class="status-pill">Checking solver...</span>
+                <button id="openScannerBtn" class="btn btn-secondary" type="button">Webcam Scan</button>
+            </div>
+        </header>
+
+        <main class="workspace">
+            <!-- Left: Interactive 3D Stage -->
+            <section class="card stage-card">
+                <div class="card-header">
+                    <div>
+                        <h2>3D Interactive Cube</h2>
+                        <span class="hint">Drag anywhere to rotate view</span>
+                    </div>
+                    <div class="stage-controls">
+                        <button id="resetViewBtn" class="btn btn-ghost" type="button">Reset View</button>
+                        <button id="resetCubeBtn" class="btn btn-ghost" type="button">Reset Solved</button>
+                    </div>
+                </div>
+
+                <div id="cubeViewport" class="cube-viewport">
+                    <div id="cubeScene" class="cube-scene">
+                        <div id="cubeRoot" class="cube-root"></div>
+                    </div>
+                    <div id="solvedBadge" class="solved-badge">SOLVED</div>
+                </div>
+
+                <div class="scramble-bar">
+                    <div class="scramble-group">
+                        <label for="scrambleLength">Scramble depth</label>
+                        <select id="scrambleLength">
+                            <option value="5">5 moves</option>
+                            <option value="7">7 moves</option>
+                            <option value="8" selected>8 moves</option>
+                            <option value="10">10 moves</option>
+                            <option value="12">12 moves</option>
+                        </select>
+                        <button id="randomScrambleBtn" class="btn btn-accent" type="button">Random Scramble</button>
+                    </div>
+                    <button id="solveBtn" class="btn btn-primary" type="button">Solve with C++ IDA*</button>
+                </div>
+
+                <div id="scrambleHistoryBox" class="history-strip">
+                    <span class="label">Applied moves:</span>
+                    <span id="appliedMovesText" class="mono muted">None (Solved state)</span>
+                </div>
+            </section>
+
+            <!-- Right: Controls, Solution Player, 2D Net & Painter -->
+            <aside class="side-panel">
+                <!-- Solution & Playback -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2>IDA* Solution</h2>
+                        <div class="stats-row">
+                            <span class="stat-chip">Moves: <strong id="statMoves">—</strong></span>
+                            <span class="stat-chip">Time: <strong id="statTime">—</strong></span>
+                        </div>
+                    </div>
+
+                    <div id="solutionSteps" class="solution-chips empty">
+                        Scramble or paint the cube, then click <strong>Solve with C++ IDA*</strong>.
+                    </div>
+
+                    <div class="playback-bar">
+                        <button id="stepStartBtn" class="btn btn-icon" type="button" title="Jump to start" disabled>&#9198;</button>
+                        <button id="stepPrevBtn" class="btn btn-icon" type="button" title="Previous step" disabled>&#9664;</button>
+                        <button id="playPauseBtn" class="btn btn-primary btn-sm" type="button" disabled>&#9654; Play</button>
+                        <button id="stepNextBtn" class="btn btn-icon" type="button" title="Next step" disabled>&#9654;</button>
+                        <button id="stepEndBtn" class="btn btn-icon" type="button" title="Jump to solved" disabled>&#9197;</button>
+                        <label class="speed-control">
+                            <span>Speed</span>
+                            <input id="speedSlider" type="range" min="120" max="650" value="320" step="20" />
+                        </label>
+                    </div>
+                    <div id="solverError" class="error-banner hidden"></div>
+                </section>
+
+                <!-- Manual Move Pad -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2>Manual Moves</h2>
+                        <span class="hint">Click to rotate a face</span>
+                    </div>
+                    <div id="movePad" class="move-pad"></div>
+                </section>
+
+                <!-- 2D Planar Net + Sticker Painter -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2>2D Cube Net &amp; Painter</h2>
+                        <label class="toggle-label">
+                            <input id="paintModeToggle" type="checkbox" />
+                            <span>Paint Mode</span>
+                        </label>
+                    </div>
+
+                    <div id="paletteBar" class="palette-bar hidden">
+                        <span class="hint">Pick color &amp; click any non-center sticker:</span>
+                        <div class="palette-swatches" id="paletteSwatches"></div>
+                    </div>
+
+                    <div id="cubeNet" class="cube-net"></div>
+                </section>
+            </aside>
+        </main>
+    </div>
+
+    <!-- Browser Webcam Scanner Modal -->
+    <div id="scannerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="scannerTitle">
+        <div class="modal-card">
+            <div class="card-header">
+                <h2 id="scannerTitle">Webcam Face Scanner</h2>
+                <button id="closeScannerBtn" class="btn btn-ghost" type="button">&times; Close</button>
+            </div>
+            <p class="hint" id="scannerInstruction">
+                Align face <strong id="scannerFaceName">UP (White center)</strong> inside the 3&times;3 grid, then click Capture.
+            </p>
+            <div class="scanner-body">
+                <div class="video-wrap">
+                    <video id="scannerVideo" autoplay playsinline muted></video>
+                    <canvas id="scannerOverlay" width="480" height="360"></canvas>
+                </div>
+                <div class="scanner-preview">
+                    <div>
+                        <div class="preview-title">Detected 3&times;3 Face</div>
+                        <div id="detectedFaceGrid" class="detected-grid"></div>
+                    </div>
+                    <div class="scanner-actions">
+                        <button id="captureFaceBtn" class="btn btn-accent" type="button">Capture Face</button>
+                        <button id="acceptFaceBtn" class="btn btn-primary" type="button" disabled>Accept &amp; Next</button>
+                        <button id="applyScannedBtn" class="btn btn-secondary hidden" type="button">Load Into Solver</button>
+                    </div>
+                    <div id="scannerStatus" class="hint"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>

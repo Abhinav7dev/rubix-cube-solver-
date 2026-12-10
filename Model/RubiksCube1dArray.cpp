@@ -1,5 +1,8 @@
 
 
+#ifndef RUBIKS_CUBE_SOLVER_1DARRAY_CPP
+#define RUBIKS_CUBE_SOLVER_1DARRAY_CPP
+
 #include "RubiksCube.h"
 
 class RubiksCube1dArray : public RubiksCube {
@@ -263,3 +266,5 @@ struct Hash1d {
         return hash<string>()(str);
     }
 };
+
+#endif //RUBIKS_CUBE_SOLVER_1DARRAY_CPP

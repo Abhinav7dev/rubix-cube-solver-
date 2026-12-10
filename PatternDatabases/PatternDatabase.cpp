@@ -74,7 +74,7 @@ void PatternDatabase::toFile(const string &filePath) const {
 // else return false
 
 bool PatternDatabase::fromFile(const string &filePath) {
-    ifstream reader(filePath, ios::in | ios::ate);
+    ifstream reader(filePath, ios::in | ios::binary | ios::ate);
 
     if(!reader.is_open())
         return false;

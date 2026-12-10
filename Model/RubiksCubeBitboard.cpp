@@ -1,5 +1,8 @@
 
 
+#ifndef RUBIKS_CUBE_SOLVER_BITBOARD_CPP
+#define RUBIKS_CUBE_SOLVER_BITBOARD_CPP
+
 #include "RubiksCube.h"
 
 class RubiksCubeBitboard : public RubiksCube {
@@ -411,3 +414,5 @@ struct HashBitboard {
         return (size_t) final_hash;
     }
 };
+
+#endif //RUBIKS_CUBE_SOLVER_BITBOARD_CPP

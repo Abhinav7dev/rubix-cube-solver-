@@ -17,8 +17,20 @@ const map<RubiksCube::COLOR, Scalar> CubeScanner::colorMap = {
 };
 
 CubeScanner::CubeScanner(int camIndex, int boxSize) : boxSize(boxSize) {
+    cout << "Opening webcam (index " << camIndex << ")...\n";
+#ifdef _WIN32
+    if (!cap.open(camIndex, CAP_DSHOW)) {
+        if (!cap.open(camIndex, CAP_MSMF)) {
+            cap.open(camIndex);
+        }
+    }
+#else
     cap.open(camIndex);
-    if (!cap.isOpened()) throw runtime_error("Failed to open webcam");
+#endif
+    if (!cap.isOpened()) {
+        throw runtime_error("Failed to open webcam (check camera connection/permissions or try another camera index)");
+    }
+    cout << "Webcam opened. Use the OpenCV window to capture each face.\n";
 }
 
 CubeScanner::~CubeScanner() {
@@ -67,10 +79,14 @@ Vec3b CubeScanner::medianColor(const Mat& frame, int centerX, int centerY, int r
 
 vector<vector<RubiksCube::COLOR>> CubeScanner::captureFace() {
     Mat frame;
-    int rows, cols;
+    int rows = 0, cols = 0;
 
     while (true) {
         cap >> frame;
+        if (frame.empty()) {
+            if (waitKey(30) == 27) throw runtime_error("Webcam scan cancelled by user");
+            continue;
+        }
         rows = frame.rows; cols = frame.cols;
         int startX = (cols - 3 * boxSize) / 2;
         int startY = (rows - 3 * boxSize) / 2;
@@ -80,12 +96,22 @@ vector<vector<RubiksCube::COLOR>> CubeScanner::captureFace() {
             line(frame, Point(startX + i * boxSize, startY), Point(startX + i * boxSize, startY + 3 * boxSize), Scalar(255, 255, 255), 2);
         }
 
-        putText(frame, "Press SPACE to capture", Point(30, 30), FONT_HERSHEY_SIMPLEX, 0.8, Scalar(255, 255, 255), 2, LINE_AA);
+        putText(frame, "Press SPACE to capture (ESC to cancel)", Point(20, 30), FONT_HERSHEY_SIMPLEX, 0.7, Scalar(255, 255, 255), 2, LINE_AA);
         imshow("Align Cube Face", frame);
-        if (waitKey(30) == 32) break;
+        int key = waitKey(30);
+        if (key == 32) break;
+        if (key == 27) throw runtime_error("Webcam scan cancelled by user");
     }
 
-    cap >> frame;
+    Mat captureFrame;
+    for (int tries = 0; tries < 10; ++tries) {
+        cap >> captureFrame;
+        if (!captureFrame.empty()) {
+            frame = captureFrame;
+            break;
+        }
+    }
+    rows = frame.rows; cols = frame.cols;
     int startX = (cols - 3 * boxSize) / 2;
     int startY = (rows - 3 * boxSize) / 2;
 
@@ -142,9 +168,19 @@ Mat CubeScanner::drawFullCube(const vector<vector<vector<RubiksCube::COLOR>>>& c
 }
 
 void CubeScanner::scan(RubiksCube& cube) {
+    static const char* faceNames[6] = {
+        "UP (White center)",
+        "LEFT (Green center)",
+        "FRONT (Red center)",
+        "RIGHT (Blue center)",
+        "BACK (Orange center)",
+        "DOWN (Yellow center)"
+    };
     vector<vector<vector<RubiksCube::COLOR>>> cubeGrid(6, vector<vector<RubiksCube::COLOR>>(3, vector<RubiksCube::COLOR>(3, RubiksCube::COLOR::WHITE)));
 
     for (int face = 0; face < 6; face++) {
+        cout << "Face " << (face + 1) << "/6: " << faceNames[face]
+             << " -> Focus 'Align Cube Face' window and press SPACE to capture.\n";
         while (true) {
             auto grid = captureFace();
             cubeGrid[face] = grid;
@@ -155,7 +191,9 @@ void CubeScanner::scan(RubiksCube& cube) {
             imshow("Scanned Face", faceImg);
             imshow("Cube Net", cubeImg);
 
+            cout << "Review 'Scanned Face' window: press [N] to accept or [R] to rescan.\n";
             int key = waitKey(0);
+            if (key == 27) throw runtime_error("Webcam scan cancelled by user");
             if (key == 'n' || key == 'N') {
                 for (int i = 0; i < 3; ++i)
                     for (int j = 0; j < 3; ++j)
