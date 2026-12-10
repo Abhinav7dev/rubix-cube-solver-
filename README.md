@@ -1,7 +1,7 @@
 # Rubik's Cube Solver
 
 A C++ Rubik's Cube solver implementing multiple cube representations (3D array, 1D array, and 64-bit Bitboard) and search algorithms (DFS, BFS, IDDFS, and IDA* with a Corner Pattern Database), plus optional OpenCV webcam scanning.
-
+![Rubik's Cube Solver 3D Frontend](uploads/image.png)
 ## Features
 
 - **Cube Models**: `RubiksCube3dArray`, `RubiksCube1dArray`, `RubiksCubeBitboard`
